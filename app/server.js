@@ -7,6 +7,7 @@ const { getClient, count, search, searchSimilar, randomId, similarTopK, autocomp
 const { runAgentLoop } = require("./sid");
 const judge = require("./judge");
 const { createStore } = require("./compare-store");
+const { createCovers } = require("./covers");
 
 const app = express();
 const PORT = process.env.PORT || 4444;
@@ -69,6 +70,8 @@ app.use(
 );
 // Search-as-you-type fires per keystroke.
 app.use("/:dataset/autocomplete", limit("RATE_LIMIT_AUTOCOMPLETE", 300));
+// Each results page loads ~10 covers.
+app.use("/books/cover", limit("RATE_LIMIT_COVERS", 600));
 
 // --- Routes ---
 app.get("/health", async (req, res) => {
@@ -295,6 +298,24 @@ app.get("/embed/:dataset", async (req, res) => {
     filters,
     indexCount: await getIndexCount(config),
   });
+});
+
+// --- Book covers: our mirror in S3 on labs, else books/covers-flat/ ---
+const covers = createCovers({
+  dataUri: process.env.LABS_DATA_URI,
+  dir: path.join(__dirname, "..", "books", "covers-flat"),
+});
+
+app.get("/books/cover/:id", async (req, res) => {
+  try {
+    var img = await covers.get(req.params.id);
+    if (!img) return res.redirect(configs.books.display.imageFallback);
+    res.set("Cache-Control", "public, max-age=31536000, immutable");
+    res.type("image/jpeg").send(Buffer.from(img));
+  } catch (err) {
+    console.error("Cover error:", err.message);
+    res.redirect(configs.books.display.imageFallback);
+  }
 });
 
 // --- Agent routes (before /:dataset catch-all) ---

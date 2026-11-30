@@ -11,3 +11,8 @@ books/books.ndjson
 # Commons harvest output (multimodal/commons-qi.py)
 multimodal/commons-qi/
 multimodal/commons-qi-hf/
+
+# Mirrored Gutenberg cover images (books/fetch-covers.sh), served from S3
+books/covers/
+books/covers-flat/
+books/covers-missing.txt

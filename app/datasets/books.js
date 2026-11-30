@@ -161,8 +161,11 @@ module.exports = {
     linkTemplate: function (src) {
       return "https://www.gutenberg.org/ebooks/" + src.gutenberg_id;
     },
+    // Served from our mirror (see covers.js), not gutenberg.org.
     image: function (src) {
-      return (src.formats && src.formats["image/jpeg"]) || null;
+      return src.formats && src.formats["image/jpeg"]
+        ? "/books/cover/" + src.gutenberg_id
+        : null;
     },
     imageFallback: "/img/book.svg",
     subtitleFields: [
